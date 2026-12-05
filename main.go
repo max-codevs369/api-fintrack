@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"time"
+	_ "time/tzdata"
 
 	"go-auth/config"
 	"go-auth/controllers"
@@ -78,9 +79,14 @@ func SetupRouter() *gin.Engine {
 
 func main() {
 	config.LoadEnv(".env")
+	if tz := config.Env("TZ", "Asia/Jakarta"); tz != "" {
+		if loc, err := time.LoadLocation(tz); err == nil {
+			time.Local = loc
+		}
+	}
 	gin.SetMode(config.Env("GIN_MODE", gin.ReleaseMode))
+	config.ConnectDatabase(config.DatabaseTarget())
 	config.LoadSecrets()
-	config.ConnectDatabase(config.Env("DB_PATH", "auth.db"))
 	services.InitVapid()
 	services.StartScheduler()
 

@@ -46,17 +46,19 @@ func LoadSecrets() {
 		JWTSecret = []byte(s)
 		return
 	}
-	path := Env("JWT_SECRET_FILE", ".jwt_secret")
-	if b, err := os.ReadFile(path); err == nil {
-		if s := strings.TrimSpace(string(b)); len(s) >= 32 {
-			JWTSecret = []byte(s)
-			return
-		}
+	if s := Setting("jwt_secret"); len(s) >= 32 {
+		JWTSecret = []byte(s)
+		return
 	}
-	buf := make([]byte, 32)
-	rand.Read(buf)
-	secret := hex.EncodeToString(buf)
-	os.WriteFile(path, []byte(secret), 0600)
+	secret := ""
+	if b, err := os.ReadFile(Env("JWT_SECRET_FILE", ".jwt_secret")); err == nil && len(strings.TrimSpace(string(b))) >= 32 {
+		secret = strings.TrimSpace(string(b))
+	} else {
+		buf := make([]byte, 32)
+		rand.Read(buf)
+		secret = hex.EncodeToString(buf)
+	}
+	SaveSetting("jwt_secret", secret)
 	JWTSecret = []byte(secret)
 }
 

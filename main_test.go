@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -27,7 +28,16 @@ type client struct {
 func setup(t *testing.T) *client {
 	gin.SetMode(gin.TestMode)
 	config.JWTSecret = []byte("test-secret-test-secret-test-secret-1234")
-	config.ConnectDatabase(filepath.Join(t.TempDir(), "test.db"))
+	if pg := os.Getenv("TEST_DATABASE_URL"); pg != "" {
+		db, err := config.Open(pg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		db.Exec("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+		config.ConnectDatabase(pg)
+	} else {
+		config.ConnectDatabase(filepath.Join(t.TempDir(), "test.db"))
+	}
 	t.Cleanup(func() {
 		if sqlDB, err := config.DB.DB(); err == nil {
 			sqlDB.Close()

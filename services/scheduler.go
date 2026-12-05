@@ -3,6 +3,7 @@ package services
 import (
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 
 	"go-auth/config"
@@ -12,7 +13,11 @@ import (
 func StartScheduler() {
 	go func() {
 		RunJobs(time.Now())
-		ticker := time.NewTicker(5 * time.Minute)
+		minutes, err := strconv.Atoi(config.Env("SCHEDULER_MINUTES", "5"))
+		if err != nil || minutes < 1 {
+			minutes = 5
+		}
+		ticker := time.NewTicker(time.Duration(minutes) * time.Minute)
 		for now := range ticker.C {
 			RunJobs(now)
 		}

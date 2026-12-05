@@ -1,0 +1,7 @@
+.env
+.jwt_secret
+*.db
+*.db-*
+*.exe
+backup/
+.git/

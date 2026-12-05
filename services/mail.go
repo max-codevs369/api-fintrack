@@ -12,13 +12,17 @@ import (
 )
 
 func SendResetEmail(toEmail, name, link string) error {
-	user := config.Env("SMTP_USER", "")
+	user := config.Env("SMTP_USER", config.Setting("smtp_user"))
 	if user == "" {
 		log.Println("SMTP belum diatur. Link reset:", link)
 		return nil
 	}
 	m := mail.NewMessage()
-	m.SetHeader("From", config.Env("MAIL_FROM", user))
+	from := config.Env("MAIL_FROM", config.Setting("mail_from"))
+	if from == "" {
+		from = user
+	}
+	m.SetHeader("From", from)
 	m.SetHeader("To", toEmail)
 	m.SetHeader("Subject", "Atur ulang kata sandi FinTrack")
 	m.SetBody("text/plain", fmt.Sprintf("Halo %s,\n\nBuka link berikut untuk mengatur ulang kata sandi FinTrack kamu (berlaku 15 menit):\n%s\n\nAbaikan email ini jika kamu tidak memintanya.", name, link))
@@ -30,6 +34,6 @@ func SendResetEmail(toEmail, name, link string) error {
 <p style="font-size:13px;color:#64748b">Link ini berlaku 15 menit.</p>
 </div>`, html.EscapeString(name), html.EscapeString(link)))
 	port, _ := strconv.Atoi(config.Env("SMTP_PORT", "587"))
-	d := mail.NewDialer(config.Env("SMTP_HOST", "smtp.gmail.com"), port, user, config.Env("SMTP_PASS", ""))
+	d := mail.NewDialer(config.Env("SMTP_HOST", "smtp.gmail.com"), port, user, config.Env("SMTP_PASS", config.Setting("smtp_pass")))
 	return d.DialAndSend(m)
 }
