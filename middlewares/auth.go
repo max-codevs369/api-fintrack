@@ -1,10 +1,11 @@
 package middlewares
 
 import (
-	"strings"
 	"net/http"
+	"strings"
 
 	"go-auth/config"
+	"go-auth/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -12,34 +13,28 @@ import (
 
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		authHeader := c.GetHeader("Authorization")
-
-		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "Akses login ditolak!",
-			})
-			c.Abort()
+		raw := strings.TrimSpace(strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer"))
+		if raw == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Silakan masuk terlebih dahulu."})
 			return
 		}
-
-		stringToken := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer"))
-
-		token, err := jwt.Parse(stringToken, func(token *jwt.Token) (interface{}, error) {
+		claims := jwt.MapClaims{}
+		token, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
 			return config.JWTSecret, nil
-		})
-
+		}, jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired())
 		if err != nil || !token.Valid {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "Token login sudah kadaluwarsa",
-			})
-			c.Abort()
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Sesi berakhir. Silakan masuk lagi."})
 			return
 		}
-
-		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			c.Set("user_id", claims["user_id"])
+		id, ok := claims["uid"].(float64)
+		version, _ := claims["v"].(float64)
+		var user models.User
+		if !ok || id <= 0 || config.DB.First(&user, uint(id)).Error != nil || user.TokenVersion != int(version) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Sesi berakhir. Silakan masuk lagi."})
+			return
 		}
-
+		c.Set("uid", user.Id)
+		c.Set("user", user)
 		c.Next()
 	}
 }
