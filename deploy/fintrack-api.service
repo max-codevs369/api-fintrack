@@ -1,0 +1,22 @@
+[Unit]
+Description=FinTrack API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fintrack
+Group=fintrack
+WorkingDirectory=/opt/fintrack-api
+EnvironmentFile=/opt/fintrack-api/env
+ExecStart=/opt/fintrack-api/fintrack-api
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/fintrack-api
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

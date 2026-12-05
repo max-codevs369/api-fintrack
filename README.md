@@ -8,10 +8,12 @@ API Go (Gin + GORM + SQLite) untuk [FinTrack Money](https://fintrack-money.netli
 
 `JWT_SECRET` dan kunci VAPID dibuat otomatis saat pertama kali berjalan.
 
-## Deploy gratis (Render + Neon)
+## Deploy (VPS + Neon)
 
-1. Buat database PostgreSQL di Neon, salin connection string-nya.
-2. Pindahkan data lama: isi `DATABASE_URL` di `.env`, lalu `go run ./cmd/migrate -from auth.db`.
-3. Di Render buat Web Service dari repo ini (runtime Docker, instance Free) dengan environment `DATABASE_URL` dan `SCHEDULER_MINUTES=30`.
+Produksi berjalan di VPS sebagai service systemd `fintrack-api` (port 8090 di balik nginx, https://fintrack-api.mibersduoanam.my.id) dengan database PostgreSQL Neon.
 
-Tanpa `DATABASE_URL`, API memakai SQLite (`DB_PATH`). Kunci login, kunci push, dan SMTP disimpan di tabel `settings` sehingga di Render cukup mengisi `DATABASE_URL`.
+- Perbarui API: `powershell -ExecutionPolicy Bypass -File deploy/deploy.ps1`
+- Konfigurasi server ada di `/opt/fintrack-api/env` (`DATABASE_URL`, SMTP, `PORT=8090`).
+- Pindahkan data SQLite lama: isi `DATABASE_URL` di `.env`, lalu `go run ./cmd/migrate -from auth.db`.
+
+Tanpa `DATABASE_URL`, API memakai SQLite (`DB_PATH`). Kunci login, kunci push, dan SMTP disimpan di tabel `settings`.
