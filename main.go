@@ -24,6 +24,7 @@ func SetupRouter() *gin.Engine {
 
 	r.GET("/ping", controllers.Ping)
 	r.GET("/push/key", controllers.PushKey)
+	r.POST("/push/renew", controllers.PushRenew)
 	r.POST("/register", middlewares.RateLimit(5, time.Hour), controllers.Register)
 	r.POST("/login", middlewares.RateLimit(10, 5*time.Minute), controllers.Login)
 	r.POST("/forgot-password", middlewares.RateLimit(3, 15*time.Minute), controllers.ForgotPassword)

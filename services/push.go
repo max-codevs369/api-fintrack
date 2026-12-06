@@ -64,17 +64,21 @@ func SendPush(userId uint, kind, title, body, url string) int {
 			VAPIDPublicKey:  vapidPublic,
 			VAPIDPrivateKey: vapidPrivate,
 			TTL:             86400,
-			Urgency:         webpush.UrgencyNormal,
+			Urgency:         webpush.UrgencyHigh,
 		})
 		if err != nil {
+			log.Printf("push: user %d send failed: %v", userId, err)
 			continue
 		}
 		resp.Body.Close()
 		switch {
 		case resp.StatusCode == 404 || resp.StatusCode == 410:
 			config.DB.Delete(&s)
+			log.Printf("push: user %d subscription expired, removed", userId)
 		case resp.StatusCode < 300:
 			sent++
+		default:
+			log.Printf("push: user %d rejected with status %d", userId, resp.StatusCode)
 		}
 	}
 	return sent

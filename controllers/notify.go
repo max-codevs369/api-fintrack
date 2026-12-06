@@ -36,6 +36,29 @@ func PushSubscribe(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Notifikasi aktif di perangkat ini."})
 }
 
+func PushRenew(c *gin.Context) {
+	var in struct {
+		OldEndpoint string `json:"old_endpoint"`
+		Endpoint    string `json:"endpoint"`
+		Keys        struct {
+			P256dh string `json:"p256dh"`
+			Auth   string `json:"auth"`
+		} `json:"keys"`
+	}
+	if c.ShouldBindJSON(&in) != nil || in.OldEndpoint == "" || !strings.HasPrefix(in.Endpoint, "https://") || len(in.Endpoint) > 1000 || in.Keys.P256dh == "" || in.Keys.Auth == "" {
+		fail(c, http.StatusBadRequest, "Langganan notifikasi tidak valid.")
+		return
+	}
+	var sub models.PushSubscription
+	if config.DB.Where("endpoint = ?", in.OldEndpoint).First(&sub).Error != nil {
+		fail(c, http.StatusNotFound, "Langganan lama tidak ditemukan.")
+		return
+	}
+	config.DB.Where("endpoint = ? AND id <> ?", in.Endpoint, sub.Id).Delete(&models.PushSubscription{})
+	config.DB.Model(&sub).Updates(map[string]any{"endpoint": in.Endpoint, "p256dh": in.Keys.P256dh, "auth": in.Keys.Auth})
+	c.JSON(http.StatusOK, gin.H{"message": "Langganan diperbarui."})
+}
+
 func PushUnsubscribe(c *gin.Context) {
 	var in struct {
 		Endpoint string `json:"endpoint"`
