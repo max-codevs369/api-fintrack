@@ -17,3 +17,7 @@ Produksi berjalan di VPS sebagai service systemd `fintrack-api` (port 8090 di ba
 - Pindahkan data SQLite lama: isi `DATABASE_URL` di `.env`, lalu `go run ./cmd/migrate -from auth.db`.
 
 Tanpa `DATABASE_URL`, API memakai SQLite (`DB_PATH`). Kunci login, kunci push, dan SMTP disimpan di tabel `settings`.
+
+## Lisensi
+
+Kode ini dirilis dengan [Lisensi MIT](LICENSE). Kamu bebas memakai, mengubah, dan membagikannya, asal pemberitahuan hak cipta di file `LICENSE` tetap disertakan.
